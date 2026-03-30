@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Ikan</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #87ceeb, #1e90ff);
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .info {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: white;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="info">
+    Klik ikan merah agar membesar.<br>
+    Gunakan tombol panah untuk bergerak.
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const player = {
+      x: 150,
+      y: 200,
+      size: 30,
+      speed: 3,
+      color: "red"
+    };
+
+    const fishes = [];
+    let score = 0;
+
+    function createFish() {
+      const size = Math.random() * 15 + 10;
+      fishes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: size,
+        speedX: (Math.random() * 2 - 1) * 2,
+        speedY: (Math.random() * 2 - 1) * 2,
+        color: "yellow"
+      });
+    }
+
+    for (let i = 0; i < 8; i++) {
+      createFish();
+    }
+
+    const keys = {};
+
+    window.addEventListener("keydown", function(e) {
+      keys[e.key] = true;
+    });
+
+    window.addEventListener("keyup", function(e) {
+      keys[e.key] = false;
+    });
+
+    canvas.addEventListener("click", function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const dx = mouseX - player.x;
+      const dy = mouseY - player.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance < player.size) {
+        player.size += 5;
+      }
+    });
+
+    function drawFish(fish) {
+      ctx.beginPath();
+      ctx.ellipse(fish.x, fish.y, fish.size, fish.size * 0.6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = fish.color;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(fish.x - fish.size, fish.y);
+      ctx.lineTo(fish.x - fish.size - 15, fish.y - 10);
+      ctx.lineTo(fish.x - fish.size - 15, fish.y + 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(fish.x + fish.size * 0.4, fish.y - 3, 3, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(fish.x + fish.size * 0.4, fish.y - 3, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = "black";
+      ctx.fill();
+    }
+
+    function updatePlayer() {
+      if (keys["ArrowUp"]) player.y -= player.speed;
+      if (keys["ArrowDown"]) player.y += player.speed;
+      if (keys["ArrowLeft"]) player.x -= player.speed;
+      if (keys["ArrowRight"]) player.x += player.speed;
+
+      if (player.x < player.size) player.x = player.size;
+      if (player.x > canvas.width - player.size) player.x = canvas.width - player.size;
+      if (player.y < player.size) player.y = player.size;
+      if (player.y > canvas.height - player.size) player.y = canvas.height - player.size;
+    }
+
+    function updateFishes() {
+      for (let i = fishes.length - 1; i >= 0; i--) {
+        const fish = fishes[i];
+        fish.x += fish.speedX;
+        fish.y += fish.speedY;
+
+        if (fish.x < 0 || fish.x > canvas.width) fish.speedX *= -1;
+        if (fish.y < 0 || fish.y > canvas.height) fish.speedY *= -1;
+
+        const dx = fish.x - player.x;
+        const dy = fish.y - player.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < player.size && player.size > fish.size) {
+          fishes.splice(i, 1);
+          player.size += 2;
+          score += 1;
+          createFish();
+        }
+      }
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "20px Arial";
+      ctx.fillText("Score: " + score, 10, canvas.height - 20);
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      updatePlayer();
+      updateFishes();
+
+      drawFish(player);
+      fishes.forEach(drawFish);
+      drawScore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
